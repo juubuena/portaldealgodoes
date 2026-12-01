@@ -36,11 +36,13 @@ jobs:
           python3 scripts/cofre.py abrir data/manual.enc.json /tmp/manual.json
           python3 -I scripts/build.py /tmp/tickets.json /tmp/sem_leads /tmp/out /tmp/static.json "$SALT"
           python3 -c "import json;[json.dump(v, open(f'/tmp/out/{k}.json','w'), ensure_ascii=False) for k, v in json.load(open('/tmp/manual.json')).items()]"
+          python3 -c "import os,json; json.dump(json.loads(os.environ.get('METAS') or '{}'), open('/tmp/out/metas.json','w'))"
           python3 -I scripts/bundle.py /tmp/out
           python3 scripts/cofre.py fechar /tmp/out/bundle.json data/bundle.enc.json
         env:
           SALT: ${{ secrets.RECORRENCIA_SALT }}
           FORM_CSV: /tmp/embaixadores.csv
+          METAS: ${{ secrets.PAINEL_METAS }}
       - name: Publicar
         run: |
           git config user.name "Atualização automática"

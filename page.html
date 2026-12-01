@@ -158,7 +158,7 @@
         <div class="pa-small" style="margin-top:0">Receita principais <b data-draw="meta_rec" data-source="kpi" data-field="pct_meta_receita" data-row="0">—</b> da meta de <span data-draw="meta_rec_v">—</span></div>
         <div class="pa-bar" data-draw="bar_meta" data-source="kpi"></div>
         <div class="pa-small">Ticket médio <b data-draw="tm" data-source="kpi" data-field="ticket_medio" data-row="0">—</b> · meta <span data-draw="tm_meta">—</span></div>
-        <p class="pa-note">Metas do relatório da Luciana: receita, 1.242 ingressos e ticket médio.</p>
+        <p class="pa-note">Metas do relatório da Luciana: receita, ingressos e ticket médio.</p>
       </div>
       <div class="pa-card pink" id="kpi-contagem">
         <p class="pa-k">Falta para abrir o Portal</p>
@@ -214,7 +214,7 @@
       <div class="pa-card" id="kpi-ritmo-proj">
         <p class="pa-k">No ritmo atual, chegamos a</p>
         <div class="pa-big" data-draw="r_proj" data-source="ritmo" data-field="projecao" data-row="0">—</div>
-        <div class="pa-small">de 1.242 ingressos principais em 26/12</div>
+        <div class="pa-small">de <span data-draw="cap" data-source="kpi" data-field="capacidade" data-row="0">—</span> ingressos principais em 26/12</div>
       </div>
     </div>
 
@@ -600,25 +600,27 @@ dash.loader('hist_estrangeiros', { description: 'Estrangeiros por edição', fn:
 dash.loader('hist_embaixadores', { description: 'Embaixadores cadastrados, ativos e vendas por edição', fn: ({answer}) => answer.hist_embaixadores });
 dash.loader('leads', { description: 'Totais da planilha de leads', fn: ({answer}) => answer.leads });
 
+dash.loader('metas', { description: 'Metas do relatório da Luciana (guardadas no arquivo trancado)', fn: ({answer}) => answer.metas ? [answer.metas] : [] });
+
 // ---------- cálculos ----------
-dash.calc('kpi', { inputs: ['vendas_produto'], title: 'Indicadores principais',
-  description: 'Somas de receita e ingressos; capacidade e meta de 1.242 ingressos principais, meta de receita de R$ 3.910.917 (relatório da Luciana)',
-  fn: (vendas) => {
-    const CAP = 1242, MAIN = ['Passaporte', 'Avulso Réveillon', 'Combo 31/12 + 02/01'];
+dash.calc('kpi', { inputs: ['vendas_produto', 'metas'], title: 'Indicadores principais',
+  description: 'Somas de receita e ingressos; capacidade, meta de ingressos principais e meta de receita vêm das metas do relatório da Luciana',
+  fn: (vendas, metas) => {
+    const M = metas[0] || {}, CAP = Number(M.ingressos) || 0, META_REC = Number(M.receita) || 0, MAIN = ['Passaporte', 'Avulso Réveillon', 'Combo 31/12 + 02/01'];
     const s = (f, k) => vendas.filter(f).reduce((a, r) => a + Number(r[k]), 0);
     const total = s(() => true, 'receita'), pix = s((r) => r.via === 'Pix direto', 'receita');
     const qm = s((r) => MAIN.includes(r.produto), 'qtd'); const fm = s((r) => MAIN.includes(r.produto), 'receita');
     return [{ fat_total: total, fat_pix: pix, fat_shotgun: total - pix, pct_pix: total ? pix / total : 0, pct_shotgun: total ? (total - pix) / total : 0,
-      fat_principais: s((r) => MAIN.includes(r.produto), 'receita'), qtd_total: s(() => true, 'qtd'), qtd_principais: qm, capacidade: CAP, faltam: Math.max(0, CAP - qm), pct_cap: qm / CAP, ticket_medio: qm ? fm / qm : 0, pct_meta_receita: fm / 3910917 }];
+      fat_principais: s((r) => MAIN.includes(r.produto), 'receita'), qtd_total: s(() => true, 'qtd'), qtd_principais: qm, capacidade: CAP, faltam: Math.max(0, CAP - qm), pct_cap: CAP ? qm / CAP : 0, ticket_medio: qm ? fm / qm : 0, pct_meta_receita: META_REC ? fm / META_REC : 0, meta_receita: META_REC, meta_ticket: Number(M.ticket_medio) || 0 }];
   } });
-dash.calc('ritmo', { inputs: ['vendas_dia', 'vendas_produto'], title: 'Ritmo para o sold out',
-  description: 'Faltam = 1.242 menos ingressos principais vendidos; dias até 26/12 contados a partir de hoje; média dos últimos 7 dias com venda registrada até hoje',
-  fn: (dias, vendas) => { const MAIN = ['Passaporte', 'Avulso Réveillon', 'Combo 31/12 + 02/01'];
+dash.calc('ritmo', { inputs: ['vendas_dia', 'vendas_produto', 'metas'], title: 'Ritmo para o sold out',
+  description: 'Faltam = meta de ingressos principais menos os vendidos; dias até 26/12 contados a partir de hoje; média dos últimos 7 dias com venda registrada até hoje',
+  fn: (dias, vendas, metas) => { const MAIN = ['Passaporte', 'Avulso Réveillon', 'Combo 31/12 + 02/01'];
     const vendidos = vendas.filter((r) => MAIN.includes(r.produto)).reduce((a, r) => a + Number(r.qtd), 0);
     const hoje = new Date(); const ev = new Date('2026-12-26T00:00:00-03:00'); const d = Math.max(1, Math.ceil((ev - hoje) / 864e5));
     const ini = new Date(hoje.getTime() - 7 * 864e5).toISOString().slice(0, 10);
     const v7 = dias.filter((r) => r.grupo === 'Principal' && r.data > ini).reduce((a, r) => a + Number(r.qtd), 0);
-    const faltam = Math.max(0, 1242 - vendidos);
+    const faltam = Math.max(0, (Number((metas[0] || {}).ingressos) || 0) - vendidos);
     return [{ faltam, dias: d, por_dia_necessario: faltam / d, vendidos_7d: v7, media_7d: v7 / 7, projecao: Math.round(vendidos + v7 / 7 * d) }]; } });
 dash.calc('cancel_kpi', { inputs: ['cancelamentos', 'vendas_produto'], title: 'Reembolsos e revendas', description: 'Soma por situação; % sobre válidos + reembolsados + revendidos',
   fn: (canc, vendas) => { const tot = vendas.reduce((a, r) => a + Number(r.qtd), 0) + canc.reduce((a, r) => a + Number(r.qtd), 0);
@@ -809,9 +811,9 @@ dash.draw('ig_tiles', (el) => { el.replaceChildren(); const d = dash.data('insta
   tile('Novos seguidores', ['Deixaram de seguir', 'Seguidores totais']);
   tile('Interações com conteúdo', ['Visitas ao perfil']);
   tile('Conversas iniciadas', ['Novos contatos', 'Taxa de resposta (%)']); });
-dash.draw('cap', (el) => { el.textContent = PA.num(1242); });
-dash.draw('meta_rec_v', (el) => { el.textContent = PA.brlK(3910917); });
-dash.draw('tm_meta', (el) => { el.textContent = PA.brl(3148.89); });
+kv('cap', 'kpi', 'capacidade', PA.num);
+kv('meta_rec_v', 'kpi', 'meta_receita', PA.brlK);
+kv('tm_meta', 'kpi', 'meta_ticket', PA.brl);
 kv('meta_rec', 'kpi', 'pct_meta_receita', PA.pct); kv('tm', 'kpi', 'ticket_medio', PA.brl);
 [['q_pass', 'Passaporte'], ['q_av', 'Avulso Réveillon'], ['q_combo', 'Combo 31/12 + 02/01']].forEach(([n, p]) => kv(n, 'kpi_prod', 'qtd', PA.num, ['produto', p]));
 [['r_pass', 'Passaporte'], ['r_av', 'Avulso Réveillon'], ['r_combo', 'Combo 31/12 + 02/01']].forEach(([n, p]) => kv(n, 'kpi_prod', 'receita', PA.brl, ['produto', p]));
@@ -1197,17 +1199,17 @@ dash.draw('ch_socio', (el) => { const d = dash.data('socio_share'); if (d.status
   regra(/check.?in|entrada|leitura|scan/, () => P('O check-in só começa a contar a partir de 26/12, quando os ingressos forem lidos na entrada.'));
   regra(/ritmo|projec|previs|por dia|media|vai esgotar|vamos esgotar|chegar|bater a meta|tendencia/, () => { const r = D('ritmo')?.[0]; if (!r) return null;
     return P(`Faltam <b>${num(r.faltam)} ingressos</b> em ${num(r.dias)} dias: é preciso vender <b>${r.por_dia_necessario.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por dia</b>. Na última semana a média foi ${r.media_7d.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por dia (${num(r.vendidos_7d)} no total).`) +
-      P(`Nesse ritmo, o festival fecha com cerca de <b>${num(r.projecao)} ingressos principais</b> (meta: 1.242).`); });
+      P(`Nesse ritmo, o festival fecha com cerca de <b>${num(r.projecao)} ingressos principais</b> (meta: ${num(D('kpi')?.[0]?.capacidade || 0)}).`); });
   regra(/ticket medio|preco medio|valor medio/, () => { const k = D('kpi')?.[0], cs = D('canal_share'); if (!k) return null;
-    return P(`Ticket médio dos ingressos principais: <b>${brl(k.ticket_medio)}</b> (meta ${brl(3148.89)}).`) + (cs ? ul(cs.map((r) => `${esc(r.canal)}: ${brl(r.ticket_medio)}`)) : ''); });
+    return P(`Ticket médio dos ingressos principais: <b>${brl(k.ticket_medio)}</b> (meta ${brl(k.meta_ticket)}).`) + (cs ? ul(cs.map((r) => `${esc(r.canal)}: ${brl(r.ticket_medio)}`)) : ''); });
   regra(/\bmeta\b|objetivo|alvo/, () => { const k = D('kpi')?.[0]; if (!k) return null;
-    return P(`Receita dos ingressos principais: <b>${brl(k.fat_principais)}</b>, ${pct(k.pct_meta_receita)} da meta de ${brl(3910917)} (faltam ${brlK(Math.max(0, 3910917 - k.fat_principais))}).`) +
-      P(`Ingressos: ${num(k.qtd_principais)} de 1.242 (${pct(k.pct_cap)}), faltam ${num(k.faltam)}. Ticket médio ${brl(k.ticket_medio)} (meta ${brl(3148.89)}).`); });
+    return P(`Receita dos ingressos principais: <b>${brl(k.fat_principais)}</b>, ${pct(k.pct_meta_receita)} da meta de ${brl(k.meta_receita)} (faltam ${brlK(Math.max(0, k.meta_receita - k.fat_principais))}).`) +
+      P(`Ingressos: ${num(k.qtd_principais)} de ${num(k.capacidade)} (${pct(k.pct_cap)}), faltam ${num(k.faltam)}. Ticket médio ${brl(k.ticket_medio)} (meta ${brl(k.meta_ticket)}).`); });
   regra(/passaporte|reveillon|combo|avulso|\bd2\b|marcelo/, (q) => { const kp = D('kpi_prod'); if (!kp) return null;
     const f = kp.filter((r) => (/passaporte/.test(q) && r.produto === 'Passaporte') || (/reveillon|avulso/.test(q) && !/combo|d2|marcelo/.test(q) && r.produto === 'Avulso Réveillon') || (/combo|d2|marcelo/.test(q) && r.produto.startsWith('Combo')));
     return ul((f.length ? f : kp).map((r) => `<b>${r.produto}</b>: ${num(r.qtd)} ingressos, ${brl(r.receita)}`)); });
   regra(/falta|faltam|restam|sobr|disponive|esgot|sold ?out|capacidade/, () => { const k = D('kpi')?.[0], r = D('ritmo')?.[0]; if (!k) return null;
-    return P(`Faltam <b>${num(k.faltam)} ingressos principais</b> para esgotar (${num(k.qtd_principais)} de 1.242 vendidos, ${pct(k.pct_cap)}).`) + (r ? P(`Para esgotar até 26/12 é preciso vender ${r.por_dia_necessario.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por dia; a média da última semana é ${r.media_7d.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}.`) : ''); });
+    return P(`Faltam <b>${num(k.faltam)} ingressos principais</b> para esgotar (${num(k.qtd_principais)} de ${num(k.capacidade)} vendidos, ${pct(k.pct_cap)}).`) + (r ? P(`Para esgotar até 26/12 é preciso vender ${r.por_dia_necessario.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} por dia; a média da última semana é ${r.media_7d.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}.`) : ''); });
   regra(/canal|canais|de onde|origem das vendas/, () => { const cs = D('canal_share'); if (!cs) return null;
     return P('Ingressos principais por canal:') + ul(cs.map((r) => `${esc(r.canal)}: ${num(r.qtd)} (${pct(r.pct)}) · ${brlK(r.receita)}`)); });
   regra(/fatur|receita|dinheiro|arrecad|grana|valor total|vendemos|vendeu|vendido|vendas|ingressos|quanto/, () => { const k = D('kpi')?.[0]; if (!k) return null;
