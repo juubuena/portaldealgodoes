@@ -641,6 +641,10 @@ window.dash = (() => {
       </div>
       <div class="pa-tiles" data-draw="ads_tiles" data-source="anuncios_meta" id="t-ads-meta"></div>
     </div>
+    <div class="pa-card" id="c-ads-nota" style="margin-top:12px">
+      <p class="pa-k">As 25 compras do pixel: o que dá para comprovar</p>
+      <div class="pa-ads-nota" data-draw="ads_nota" data-source="anuncios_nota"></div>
+    </div>
 
     <h2 class="pa-h2" id="h-publico-ads">Quem compra <small>para comparar com o público dos anúncios</small></h2>
     <div class="pa-grid">
@@ -669,6 +673,7 @@ dash.loader('clientes_barco', { description: 'Clientes de cada ingresso principa
 dash.loader('anuncios_links', { description: 'Vendas pelos links ADS (Roberto)', fn: ({answer}) => answer.anuncios_links });
 dash.loader('anuncios_meta', { description: 'Métricas do relatório Meta Ads', fn: ({answer}) => answer.anuncios_meta });
 dash.loader('anuncios_funil', { description: 'Funil do relatório Meta Ads', fn: ({answer}) => answer.anuncios_funil });
+dash.loader('anuncios_nota', { description: 'Explicação das compras atribuídas pelo pixel', fn: ({answer}) => answer.anuncios_nota || [] });
 dash.loader('instagram', { description: 'Métricas do Instagram no Meta Business Suite', fn: ({answer}) => answer.instagram });
 dash.loader('condicoes_especiais', { description: 'Condições especiais oferecidas e convertidas', fn: ({answer}) => answer.condicoes_especiais });
 dash.loader('vendas_lote', { description: 'Ingressos principais por nome do ingresso (lote)', fn: ({answer}) => answer.vendas_lote });
@@ -883,6 +888,8 @@ dash.draw('funil', (el) => { el.replaceChildren(); const d = dash.data('anuncios
   rows.forEach((r, i) => { if (i) el.append(mk('div', 'pa-fconv', '↓ ' + PA.pct(Number(r.valor) / Number(rows[i - 1].valor)) + ' da etapa anterior'));
     const s = mk('div', 'pa-fstep'); s.style.background = cols[i % cols.length]; s.style.width = (100 - i * 14) + '%';
     s.append(mk('b', null, PA.num(r.valor), { 'data-source': 'anuncios_funil', 'data-field': 'valor', 'data-where': 'etapa=' + enc(r.etapa) }), mk('span', null, r.etapa)); el.append(s); }); });
+dash.draw('ads_nota', (el) => { el.replaceChildren(); const d = dash.data('anuncios_nota'); if (d.status !== 'ok' || !d.data.length) { el.textContent = '—'; return; }
+  [...d.data].sort((a, b) => a.ordem - b.ordem).forEach((r) => { const p = mk('p', 'pa-note'); p.append(mk('b', null, r.titulo + '. '), document.createTextNode(r.texto)); el.append(p); }); });
 dash.draw('ads_tiles', (el) => { el.replaceChildren(); const d = dash.data('anuncios_meta'); if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Não carregou' : '—'; return; }
   const show = ['Impressões', 'Alcance', 'Frequência', 'Cliques no link', 'CTR', 'CPC médio', 'CPM médio', 'Conversas iniciadas por mensagem', 'Custo por conversa iniciada', 'Compras atribuídas pelo pixel', 'Custo por compra', 'ROAS de compras no site (Meta)'];
   show.forEach((m) => { const r = d.data.find((x) => x.metrica === m); if (!r) return; const t = mk('div', 'pa-tile');
