@@ -47,6 +47,12 @@ PIX_VALUE = {
     "Pacote Réveillon e Samba do Marcelo D2 - 2º Lote Francisco": 3200.0,
     "Pacote Réveillon e Samba do Marcelo D2 - 2º Lote Leão": 3025.0,
     "Passaporte 7 Dias // 3 Festas Open Bar - 1º lote_SAC Condição Especial": 3729.0,
+    # a Shotgun renomeou "Pacote" para "Combo"; valores da BASE 2027 da Luciana (30/11)
+    "Combo Réveillon e Samba do Marcelo D2 - 2º Lote SAC": 2928.75,
+    "Combo Réveillon e Samba do Marcelo D2 - 2º Lote Francisco": 25600 / 9,   # compra 8, 1 cortesia
+    "Combo Réveillon e Samba do Marcelo D2 - 2º Lote Leão": 3025.0,
+    "Passaporte 7 Dias // 3 Festas Open Bar - 3º lote Francisco": 3000.0,
+    "Passaporte 7 Dias // 3 Festas Open Bar - 3º lote_João": 3600.0,
 }
 PRINCIPAIS = ["Passaporte", "Avulso Réveillon", "Combo 31/12 + 02/01"]
 
@@ -56,12 +62,14 @@ def produto(t):
     if "BARCO" in s or "BARCO" in tu:
         m = re.search(r"(\d{2}/\d{2})", s + " " + tu)
         return f"Barco {m.group(1)}" if m else "Barco"
-    if "PACOTE" in s or "PACOTE" in tu: return "Combo 31/12 + 02/01"
+    if s.startswith("CORTESIA") or tu.startswith("CORTESIA"): return "Cortesias"
+    if "PACOTE" in s or "PACOTE" in tu or s.startswith("COMBO") or tu.startswith("COMBO"): return "Combo 31/12 + 02/01"
     if "PASSAPORTE" in s or "PASSAPORTE" in tu: return "Passaporte"
     if s.startswith("RÉVEILLON") or "AVULSO REVEILLON" in tu or "AVULSO RÉVEILLON" in tu: return "Avulso Réveillon"
     return "Dias avulsos"
 
 def grupo(p):
+    if p == "Cortesias": return "Cortesia"
     return "Principal" if p in PRINCIPAIS else ("Barco" if p.startswith("Barco") else "Dia avulso")
 
 def quem(t, p):
