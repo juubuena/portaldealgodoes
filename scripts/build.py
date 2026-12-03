@@ -333,7 +333,7 @@ def socio_key(s):
     return None
 v7 = C.Counter(); v30 = C.Counter()
 for r in main_rows:
-    if r["canal"] not in ("Embaixador", "Embaixador SAC"): continue
+    # como no relatório da Luciana: todas as vendas atribuídas ao sócio (embaixadores e o próprio sócio)
     k = socio_key(r["socio"]); d = (hoje - dt.date.fromisoformat(r["day"])).days
     if k and d < 7: v7[k] += 1
     if k and d < 30: v30[k] += 1
