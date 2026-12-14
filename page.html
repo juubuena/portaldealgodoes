@@ -242,6 +242,7 @@
     </div>
 
     <h2 class="pa-h2" id="h-canal">Vendas por sócio e embaixador <small>ingressos principais, pela classificação da planilha da Luciana</small></h2>
+    <div class="pa-ctrl"><span class="pa-chips" style="margin:0" role="group" aria-label="Tipo de ingresso"><button class="pa-chip" data-pf="canal" data-v="principais" aria-pressed="true">Principais (3)</button><button class="pa-chip" data-pf="canal" data-v="Passaporte" aria-pressed="false">Passaporte</button><button class="pa-chip" data-pf="canal" data-v="Avulso Réveillon" aria-pressed="false">Avulso 31/12</button><button class="pa-chip" data-pf="canal" data-v="Combo 31/12 + 02/01" aria-pressed="false">Combo</button></span></div>
     <div class="pa-grid two">
       <div class="pa-card" id="g-socio"><p class="pa-k">Parte de cada sócio no total</p><div class="pa-chart" data-draw="ch_socio" data-source="socio_share"></div></div>
       <div class="pa-card" id="t-embaixadores">
@@ -606,6 +607,8 @@ dash.loader('cancelamentos', { description: 'Ingressos reembolsados e transferid
 dash.loader('transferencias', { description: 'Ingressos transferidos por data e tipo', fn: ({answer}) => answer.transferencias || [] });
 dash.loader('taxas', { description: 'Taxas da Shotgun nos ingressos válidos', fn: ({answer}) => answer.taxas });
 dash.loader('vendas_embaixador', { description: 'Ingressos principais por embaixador, sócio e tipo', fn: ({answer}) => answer.vendas_embaixador });
+dash.loader('emb_produto', { description: 'Ingressos principais por embaixador e tipo', fn: ({answer}) => answer.emb_produto || [] });
+dash.loader('socio_produto', { description: 'Ingressos principais por sócio e tipo', fn: ({answer}) => answer.socio_produto || [] });
 dash.loader('vendas_socio', { description: 'Ingressos principais por sócio', fn: ({answer}) => answer.vendas_socio });
 dash.loader('embaixadores_socio', { description: 'Cadastros de embaixadores e vendas recentes por sócio', fn: ({answer}) => answer.embaixadores_socio });
 dash.loader('recorrencia', { description: 'Clientes de 2024–2026 que compraram em 2027', fn: ({answer}) => answer.recorrencia });
@@ -726,7 +729,7 @@ window.PA = (() => {
   const pct = (v) => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
   const ANOCOL = { 2026: '#EF6351', 2025: '#1F8F7A', 2024: '#6B4BA6' };
   const COL = { 'Passaporte': '#607F37', 'Avulso Réveillon': '#EF6351', 'Combo 31/12 + 02/01': '#1E6BD6', 'Barco 27/12': '#6B4BA6', 'Barco 28/12': '#B06AB3', 'Barco 29/12': '#8D72C4', 'Barco 30/12': '#4A3279', 'Dias avulsos': '#F2C94C' };
-  const state = { prod: null, ini: null, fim: null, tipo: '', ing: '', lote: '', socio: '', socio2: '', cmp: { cal: new Set(), dia: new Set(), gr: new Set(), canal: new Set(), sac: new Set(), esac: new Set() }, pf: { cal: 'principais', dia: 'principais', tr: 'principais' } };
+  const state = { prod: null, ini: null, fim: null, tipo: '', ing: '', lote: '', socio: '', socio2: '', cmp: { cal: new Set(), dia: new Set(), gr: new Set(), canal: new Set(), sac: new Set(), esac: new Set() }, pf: { cal: 'principais', dia: 'principais', tr: 'principais', canal: 'principais' } };
   const ok = (id) => dash.data(id).status === 'ok';
   const fail = (el, id) => { const s = dash.data(id).status; el.textContent = s === 'error' ? 'Não carregou' : '—'; };
   return { brl, brlK, brlAx, num, pct, COL, ANOCOL, state, ok, fail };
@@ -751,7 +754,7 @@ const syncChips = (k) => document.querySelectorAll(`.pa-chip[data-cmp="${k}"]`).
 document.querySelectorAll('.pa-chip[data-cmp]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.cmp, a = Number(b.dataset.ano), s = PA.state.cmp[k];
   s.has(a) ? s.delete(a) : s.add(a); syncChips(k); CMPDRAW[k].forEach((n) => dash.draw(n)); }));
 // filtro de tipo de ingresso (principais juntos, cada um, ou todos)
-const PFDRAW = { cal: ['ch_rec_cal', 'ch_qtd_cal'], dia: ['ch_rec_dia', 'ch_qtd_dia'], tr: ['ch_transf'] };
+const PFDRAW = { cal: ['ch_rec_cal', 'ch_qtd_cal'], dia: ['ch_rec_dia', 'ch_qtd_dia'], tr: ['ch_transf'], canal: ['ch_socio', 't_emb', 'th_canal_cmp', 't_canal_cmp', 'ch_ticket'] };
 document.querySelectorAll('.pa-chip[data-pf]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.pf; PA.state.pf[k] = b.dataset.v;
   document.querySelectorAll(`.pa-chip[data-pf="${k}"]`).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === PA.state.pf[k]))); PFDRAW[k].forEach((n) => dash.draw(n)); }));
 document.querySelectorAll('[data-cmp-reset]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.cmpReset; PA.state.cmp[k].clear(); syncChips(k); CMPDRAW[k].forEach((n) => dash.draw(n)); }));
@@ -893,7 +896,10 @@ dash.draw('ch_checkin', (el) => { const d = dash.data('checkin'); if (d.status !
   const byDay = d3.rollups(rows, (v) => d3.sum(v, (r) => Number(r.qtd)), (r) => r.data).sort((a, b) => d3.ascending(a[0], b[0]));
   PACH.hbars(el, byDay.map(([k, v]) => ({ k: k.slice(8, 10) + '/' + k.slice(5, 7), v })), { fmt: PA.num, label: 'Entradas por dia', colorOf: () => '#1F8F7A' }); });
 
-table('t_emb', 'vendas_embaixador', [['embaixador'], ['socio'], ['canal'], ['qtd', PA.num], ['receita', (v) => PA.brl(v)]], (r) => !PA.state.socio || r.socio === PA.state.socio);
+dash.draw('t_emb', (tb) => { const one = PA.state.pf.canal !== 'principais'; const d = dash.data(one ? 'emb_produto' : 'vendas_embaixador'); tb.replaceChildren();
+  if (d.status !== 'ok') { const td = tb.insertRow().insertCell(); td.colSpan = 5; td.textContent = d.status === 'error' ? 'Não carregou' : 'Carregando…'; return; }
+  d.data.filter((r) => (!one || r.produto === PA.state.pf.canal) && (!PA.state.socio || r.socio === PA.state.socio)).sort((a, b) => b.qtd - a.qtd).forEach((r) => { const tr = tb.insertRow();
+    [[r.embaixador], [r.socio], [r.canal], [PA.num(r.qtd), 1], [PA.brl(r.receita), 1]].forEach(([v, n]) => { const td = tr.insertCell(); td.textContent = v; if (n) td.className = 'n'; }); }); });
 table('t_esac', 'vendas_embaixador', [['embaixador'], ['qtd', PA.num], ['receita', (v) => PA.brl(v)]], (r) => r.canal === 'Embaixador SAC');
 table('t_emb_socio', 'embaixadores_socio', [['socio'], ['cadastrados', PA.num], ['novos_30d', PA.num], ['ultimo_cadastro', null], ['vendas_7d', PA.num], ['vendas_30d', PA.num]], (r) => !PA.state.socio2 || r.socio === PA.state.socio2);
 table('t_emb_anos', 'emb_anos', [['ano'], ['cadastrados', PA.num], ['ativos', PA.num], ['vendas_emb', PA.num], ['por_ativo', (v) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 })]]);
@@ -914,7 +920,12 @@ dash.draw('gr_cmp', (el) => { el.replaceChildren(); const d = dash.data('hist_es
   [...PA.state.cmp.gr].sort().reverse().forEach((a) => { const r = d.data.find((x) => Number(x.ano) === a); if (!r) return; const s = mk('div', null, `${a}: ${PA.pct(Number(r.estrangeiros) / Number(r.total))} (${PA.num(r.estrangeiros)} de ${PA.num(r.total)} com telefone)`); s.style.color = 'inherit'; el.append(s); }); });
 dash.draw('th_canal_cmp', (el) => { const anos = [2027, ...[...PA.state.cmp.canal].sort().reverse()]; const tr = document.createElement('tr');
   tr.append(mk('th', null, 'Canal', { 'data-field': 'canal' })); anos.forEach((a) => { tr.append(mk('th', 'n', `${a} ingr.`, { 'data-field': 'qtd' }), mk('th', 'n', `${a} receita`, { 'data-field': 'receita' })); }); el.replaceChildren(tr); });
-dash.draw('t_canal_cmp', (tb) => { tb.replaceChildren(); const d = dash.data('canal_cmp'); if (d.status !== 'ok') return; const anos = [2027, ...[...PA.state.cmp.canal].sort().reverse()];
+dash.draw('t_canal_cmp', (tb) => { tb.replaceChildren(); const cp = dash.data('canal_produto'), hc = dash.data('hist_canal'); if (cp.status !== 'ok' || hc.status !== 'ok') return; const anos = [2027, ...[...PA.state.cmp.canal].sort().reverse()];
+  const ps = pfProds('canal'), dia = Math.floor((Date.now() - Date.parse('2026-05-09T03:00:00Z')) / 864e5) + 1, out = {}; const norm = (c) => c.startsWith('SAC') ? 'SAC' : c;
+  const add = (canal, ano, q, v) => { const k = canal + '|' + ano; out[k] ??= { canal, ano, qtd: 0, receita: 0 }; out[k].qtd += q; out[k].receita += v; };
+  cp.data.filter((r) => ps.includes(r.produto)).forEach((r) => add(norm(r.canal), 2027, Number(r.qtd), Number(r.receita)));
+  hc.data.filter((r) => Number(r.dia_venda) <= dia && ps.includes(r.produto)).forEach((r) => add(r.canal, Number(r.ano), Number(r.qtd), Number(r.receita)));
+  const d = { data: Object.values(out) };
   ['Embaixador SAC', 'Embaixador', 'SAC', 'Sócio', 'Artista'].forEach((c) => { const tr = tb.insertRow(); tr.insertCell().textContent = c;
     anos.forEach((a) => { const r = d.data.find((x) => x.canal === c && Number(x.ano) === a); const q = tr.insertCell(); q.className = 'n'; q.textContent = r ? PA.num(r.qtd) : '—'; const v = tr.insertCell(); v.className = 'n'; v.textContent = r ? PA.brlK(r.receita) : '—'; }); }); });
 const condF = (r) => (!PA.state.tipo || r.tipo === PA.state.tipo) && (!PA.state.ing || r.ingresso === PA.state.ing);
@@ -1062,7 +1073,9 @@ const simpleBars = (name, id, keyF, n, color, sortF) => dash.draw(name, (el) => 
 simpleBars('ch_idade', 'idade', 'faixa', 8, '#6B4BA6', (rows, data) => rows.map((r, i) => ({ ...r, o: data[i].ordem })).sort((a, b) => a.o - b.o));
 simpleBars('ch_estados', 'estados', 'estado', 8, '#1E6BD6');
 simpleBars('ch_cidades', 'cidades', 'cidade', 8, '#1F8F7A');
-dash.draw('ch_ticket', (el) => { const d = dash.data('canal_share'); if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Não carregou' : '—'; return; } if (el.firstChild?.nodeType === 3) el.textContent = '';
+dash.draw('ch_ticket', (el) => { const d0 = dash.data('canal_produto'); if (d0.status !== 'ok') { el.textContent = d0.status === 'error' ? 'Não carregou' : '—'; return; } if (el.firstChild?.nodeType === 3) el.textContent = '';
+  const ps = pfProds('canal'), g = {}; d0.data.filter((r) => r.canal !== 'Barcos e dias avulsos' && ps.includes(r.produto)).forEach((r) => { g[r.canal] ??= { canal: r.canal, qtd: 0, receita: 0 }; g[r.canal].qtd += Number(r.qtd); g[r.canal].receita += Number(r.receita); });
+  const d = { data: Object.values(g).filter((r) => r.qtd).map((r) => ({ ...r, ticket_medio: r.receita / r.qtd })) };
   const C = { SAC: '#607F37', 'SAC condição especial': '#1F8F7A', Embaixador: '#1E6BD6', 'Sócio': '#6B4BA6', 'Anúncio': '#EF6351', Outros: '#b9a782' };
   PACH.hbars(el, [...d.data].sort((a, b) => b.ticket_medio - a.ticket_medio).map((r) => ({ k: r.canal, v: r.ticket_medio, extra: [`${PA.num(r.qtd)} ingressos`] })), { fmt: (v) => PA.brl(v), label: 'Ticket médio por canal', colorOf: (r) => C[r.k] || '#999' }); });
 dash.draw('ch_heat', (el) => { const d = dash.data('hora_semana'); if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Não carregou' : '—'; return; } if (el.firstChild?.nodeType === 3) el.textContent = ''; PACH.heat(el, d.data); });
@@ -1074,7 +1087,9 @@ const tipoDraw = (name, canal, cmpKey, key, fmt) => dash.draw(name, (el) => { co
 const sacDraw = (name, key, fmt) => tipoDraw(name, 'SAC', 'sac', key, fmt);
 sacDraw('ch_sac_qtd', 'qtd', fmtN); sacDraw('ch_sac_rec', 'receita', fmtR);
 tipoDraw('ch_esac_qtd', 'Embaixador SAC', 'esac', 'qtd', fmtN); tipoDraw('ch_esac_rec', 'Embaixador SAC', 'esac', 'receita', fmtR);
-dash.draw('ch_socio', (el) => { const d = dash.data('socio_share'); if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Não carregou' : '—'; return; } if (el.firstChild?.nodeType === 3) el.textContent = '';
+dash.draw('ch_socio', (el) => { const one = PA.state.pf.canal !== 'principais', sp = dash.data('socio_produto'); let d = dash.data('socio_share');
+  if (one && sp.status === 'ok' && sp.data.length) { const rows = sp.data.filter((r) => r.produto === PA.state.pf.canal); const t = d3.sum(rows, (r) => r.qtd) || 1; d = { status: 'ok', data: rows.sort((a, b) => b.qtd - a.qtd).map((r) => ({ ...r, pct: r.qtd / t })) }; }
+  if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Não carregou' : '—'; return; } if (el.firstChild?.nodeType === 3) el.textContent = '';
   PACH.hbars(el, d.data.map((r) => ({ k: r.socio, v: Number(r.pct), lab: `${PA.pct(r.pct)} · ${PA.num(r.qtd)}`, extra: [PA.brl(r.receita)] })), { fmt: PA.pct, label: 'Parte de cada sócio', colorOf: (r) => r.k.includes('SAC') ? '#607F37' : '#1E6BD6' }); });
 // ---------- Pergunte ao painel (sem IA: regras sobre os dados carregados) ----------
 (() => {

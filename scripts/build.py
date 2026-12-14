@@ -329,6 +329,15 @@ dump("vendas_embaixador", [dict(embaixador=k[0], socio=k[1], canal=k[2], qtd=v[0
 agg = C.defaultdict(lambda: [0, 0.0])
 for r in main_rows: a = agg[r["socio"] or r["canal"]]; a[0] += 1; a[1] += r["valor"]
 dump("vendas_socio", [dict(socio=k, qtd=v[0], receita=round(v[1], 2)) for k, v in sorted(agg.items(), key=lambda x: -x[1][0])])
+# mesmas somas abertas por tipo de ingresso, para o filtro do painel
+agg = C.defaultdict(lambda: [0, 0.0])
+for r in main_rows:
+    if r["canal"] in ("Barcos e dias avulsos",): continue
+    a = agg[(r["emb"] or r["canal"], r["socio"] or r["canal"], r["canal"], r["produto"])]; a[0] += 1; a[1] += r["valor"]
+dump("emb_produto", [dict(embaixador=k[0], socio=k[1], canal=k[2], produto=k[3], qtd=v[0], receita=round(v[1], 2)) for k, v in sorted(agg.items(), key=lambda x: -x[1][0])])
+agg = C.defaultdict(lambda: [0, 0.0])
+for r in main_rows: a = agg[(r["socio"] or r["canal"], r["produto"])]; a[0] += 1; a[1] += r["valor"]
+dump("socio_produto", [dict(socio=k[0], produto=k[1], qtd=v[0], receita=round(v[1], 2)) for k, v in sorted(agg.items(), key=lambda x: -x[1][0])])
 # 18. embaixadores cadastrados por sócio e vendas recentes
 hoje = dt.date.fromisoformat(now[:10])
 cad = S.get("cadastros", [])
