@@ -372,15 +372,20 @@ window.dash = (() => {
       <label for="d-ini">De</label><input type="date" id="d-ini" min="2026-05-09" max="2027-01-02">
       <label for="d-fim">até</label><input type="date" id="d-fim" min="2026-05-09" max="2027-01-02">
       <button class="pa-btn" data-reset="datas">Zerar filtros</button>
+    </div>
+    <div class="pa-ctrl"><span class="pa-chips" style="margin:0" role="group" aria-label="Tipo de ingresso"><button class="pa-chip" data-pf="cal" data-v="principais" aria-pressed="true">Principais (3)</button><button class="pa-chip" data-pf="cal" data-v="Passaporte" aria-pressed="false">Passaporte</button><button class="pa-chip" data-pf="cal" data-v="Avulso Réveillon" aria-pressed="false">Avulso 31/12</button><button class="pa-chip" data-pf="cal" data-v="Combo 31/12 + 02/01" aria-pressed="false">Combo</button><button class="pa-chip" data-pf="cal" data-v="todos" aria-pressed="false">Todos (com barcos e dias)</button></span>
+    </div>
+    <div class="pa-ctrl">
 <span class="pa-chips" style="margin:0" role="group" aria-label="Comparar com"><button class="pa-chip" data-cmp="cal" data-ano="2026" aria-pressed="false">2026</button><button class="pa-chip" data-cmp="cal" data-ano="2025" aria-pressed="false">2025</button><button class="pa-chip" data-cmp="cal" data-ano="2024" aria-pressed="false">2024</button><button class="pa-btn" data-cmp-reset="cal">Zerar comparativo</button></span>
     </div>
     <div class="pa-grid two">
       <div class="pa-card" id="g-rec-cal"><p class="pa-k">Receita por data calendário</p><div class="pa-chart" data-draw="ch_rec_cal" data-source="vendas_dia"></div></div>
       <div class="pa-card" id="g-qtd-cal"><p class="pa-k">Ingressos por data calendário</p><div class="pa-chart" data-draw="ch_qtd_cal" data-source="vendas_dia"></div></div>
     </div>
-    <p class="pa-note">Linhas tracejadas: mesmas datas nas edições anteriores, da planilha da Luciana.</p>
+    <p class="pa-note">Linhas tracejadas: mesmas datas nas edições anteriores, da planilha da Luciana, com o mesmo tipo de ingresso escolhido acima. Em "Todos", a comparação some: as edições anteriores só têm os ingressos principais.</p>
 
     <h2 class="pa-h2" id="h-dia-venda">Vendas por dia de venda <small>dia 1 = abertura da pré-venda de cada edição</small></h2>
+    <div class="pa-ctrl"><span class="pa-chips" style="margin:0" role="group" aria-label="Tipo de ingresso"><button class="pa-chip" data-pf="dia" data-v="principais" aria-pressed="true">Principais (3)</button><button class="pa-chip" data-pf="dia" data-v="Passaporte" aria-pressed="false">Passaporte</button><button class="pa-chip" data-pf="dia" data-v="Avulso Réveillon" aria-pressed="false">Avulso 31/12</button><button class="pa-chip" data-pf="dia" data-v="Combo 31/12 + 02/01" aria-pressed="false">Combo</button><button class="pa-chip" data-pf="dia" data-v="todos" aria-pressed="false">Todos (com barcos e dias)</button></span></div>
     <div class="pa-ctrl"><span class="pa-chips" style="margin:0" role="group" aria-label="Comparar com"><button class="pa-chip" data-cmp="dia" data-ano="2026" aria-pressed="false">2026</button><button class="pa-chip" data-cmp="dia" data-ano="2025" aria-pressed="false">2025</button><button class="pa-chip" data-cmp="dia" data-ano="2024" aria-pressed="false">2024</button><button class="pa-btn" data-cmp-reset="dia">Zerar comparativo</button></span></div>
     <div class="pa-grid two">
       <div class="pa-card" id="g-rec-dia"><p class="pa-k">Receita por dia de venda</p><div class="pa-chart" data-draw="ch_rec_dia" data-source="vendas_dia"></div></div>
@@ -439,7 +444,7 @@ window.dash = (() => {
       <div class="pa-chart short" data-draw="ch_checkin" data-source="checkin"></div>
     </div>
 
-    <h2 class="pa-h2" id="h-cancel">Reembolsos e revendas</h2>
+    <h2 class="pa-h2" id="h-cancel">Reembolsos e transferências</h2>
     <div class="pa-grid">
       <div class="pa-card" id="kpi-reemb">
         <p class="pa-k">Reembolsados</p>
@@ -447,9 +452,9 @@ window.dash = (() => {
         <div class="pa-small"><b data-draw="c_reemb_v" data-source="cancel_kpi" data-field="valor" data-where="status=Reembolsado">—</b> devolvidos · <span data-draw="c_reemb_p" data-source="cancel_kpi" data-field="pct" data-where="status=Reembolsado">—</span> dos ingressos vendidos</div>
       </div>
       <div class="pa-card" id="kpi-revend">
-        <p class="pa-k">Revendidos</p>
-        <div class="pa-big" data-draw="c_rev_q" data-source="cancel_kpi" data-field="qtd" data-where="status=Revendido">—</div>
-        <div class="pa-small"><span data-draw="c_rev_p" data-source="cancel_kpi" data-field="pct" data-where="status=Revendido">—</span> dos ingressos vendidos. Na revenda, outra pessoa compra o ingresso e a receita não muda.</div>
+        <p class="pa-k">Transferidos</p>
+        <div class="pa-big" data-draw="c_rev_q" data-source="cancel_kpi" data-field="qtd" data-where="status=Transferido">—</div>
+        <div class="pa-small"><span data-draw="c_rev_p" data-source="cancel_kpi" data-field="pct" data-where="status=Transferido">—</span> dos ingressos vendidos. Na transferência, o ingresso passa para outra pessoa e a receita não muda. A revenda pela Shotgun está desativada.</div>
       </div>
     </div>
     <div class="pa-card" id="t-cancel" style="margin-top:12px">
@@ -457,6 +462,12 @@ window.dash = (() => {
         <thead><tr><th data-field="status">Situação</th><th data-field="produto">Ingresso</th><th class="n" data-field="qtd">Qtd</th><th class="n" data-field="valor">Valor</th></tr></thead>
         <tbody data-draw="t_cancel"></tbody>
       </table></div>
+    </div>
+    <div class="pa-card" id="g-transf" style="margin-top:12px">
+      <p class="pa-k">Transferências acumuladas por data</p>
+      <div class="pa-ctrl" style="margin-top:6px"><span class="pa-chips" style="margin:0" role="group" aria-label="Tipo de ingresso"><button class="pa-chip" data-pf="tr" data-v="principais" aria-pressed="true">Principais (3)</button><button class="pa-chip" data-pf="tr" data-v="Passaporte" aria-pressed="false">Passaporte</button><button class="pa-chip" data-pf="tr" data-v="Avulso Réveillon" aria-pressed="false">Avulso 31/12</button><button class="pa-chip" data-pf="tr" data-v="Combo 31/12 + 02/01" aria-pressed="false">Combo</button></span></div>
+      <div class="pa-chart" data-draw="ch_transf" data-source="transferencias"></div>
+      <p class="pa-note">Quantidade acumulada de ingressos transferidos para outro titular, pela data em que a transferência foi feita (horário da Bahia).</p>
     </div>
 
     <div class="pa-card pa-mini" id="kpi-taxas" style="margin-top:24px;max-width:420px">
@@ -683,7 +694,8 @@ dash.loader('idade', { description: 'Faixa etária dos compradores em 26/12/2026
 dash.loader('hora_semana', { description: 'Ingressos principais por dia da semana e hora da compra (horário da Bahia)', fn: ({answer}) => answer.hora_semana });
 dash.loader('publico_dia', { description: 'Passaportes e ingressos de cada dia do festival', fn: ({answer}) => answer.publico_dia });
 dash.loader('checkin', { description: 'Ingressos lidos na entrada por dia e hora', fn: ({answer}) => answer.checkin });
-dash.loader('cancelamentos', { description: 'Ingressos reembolsados e revendidos', fn: ({answer}) => answer.cancelamentos });
+dash.loader('cancelamentos', { description: 'Ingressos reembolsados e transferidos', fn: ({answer}) => answer.cancelamentos });
+dash.loader('transferencias', { description: 'Ingressos transferidos por data e tipo', fn: ({answer}) => answer.transferencias || [] });
 dash.loader('taxas', { description: 'Taxas da Shotgun nos ingressos válidos', fn: ({answer}) => answer.taxas });
 dash.loader('vendas_embaixador', { description: 'Ingressos principais por embaixador, sócio e tipo', fn: ({answer}) => answer.vendas_embaixador });
 dash.loader('vendas_socio', { description: 'Ingressos principais por sócio', fn: ({answer}) => answer.vendas_socio });
@@ -719,11 +731,11 @@ dash.calc('ritmo', { inputs: ['vendas_dia', 'vendas_produto', 'metas'], title: '
     const v7 = dias.filter((r) => r.grupo === 'Principal' && r.data > ini).reduce((a, r) => a + Number(r.qtd), 0);
     const faltam = Math.max(0, (Number((metas[0] || {}).ingressos) || 0) - vendidos);
     return [{ faltam, dias: d, por_dia_necessario: faltam / d, vendidos_7d: v7, media_7d: v7 / 7, projecao: Math.round(vendidos + v7 / 7 * d) }]; } });
-dash.calc('cancel_kpi', { inputs: ['cancelamentos', 'vendas_produto'], title: 'Reembolsos e revendas', description: 'Soma por situação; % sobre válidos + reembolsados + revendidos',
+dash.calc('cancel_kpi', { inputs: ['cancelamentos', 'vendas_produto'], title: 'Reembolsos e transferências', description: 'Soma por situação; % sobre válidos + reembolsados + transferidos',
   fn: (canc, vendas) => { const tot = vendas.reduce((a, r) => a + Number(r.qtd), 0) + canc.reduce((a, r) => a + Number(r.qtd), 0);
-    return ['Reembolsado', 'Revendido'].map((s) => { const x = canc.filter((r) => r.status === s); const q = x.reduce((a, r) => a + Number(r.qtd), 0);
+    return ['Reembolsado', 'Transferido'].map((s) => { const x = canc.filter((r) => r.status === s); const q = x.reduce((a, r) => a + Number(r.qtd), 0);
       return { status: s, qtd: q, valor: x.reduce((a, r) => a + Number(r.valor), 0), pct: tot ? q / tot : 0 }; }); } });
-dash.calc('cancel_prod', { inputs: ['cancelamentos'], title: 'Reembolsos e revendas por ingresso', description: 'Soma por situação e tipo de ingresso',
+dash.calc('cancel_prod', { inputs: ['cancelamentos'], title: 'Reembolsos e transferências por ingresso', description: 'Soma por situação e tipo de ingresso',
   fn: (canc) => { const g = {}; canc.forEach((r) => { const k = r.status + '|' + r.produto; g[k] ??= { status: r.status, produto: r.produto, qtd: 0, valor: 0 }; g[k].qtd += Number(r.qtd); g[k].valor += Number(r.valor); });
     return Object.values(g).sort((a, b) => a.status.localeCompare(b.status) || b.qtd - a.qtd); } });
 dash.calc('taxas_kpi', { inputs: ['taxas'], title: 'Taxa da Shotgun em %', description: 'Taxa paga pelo comprador ÷ valor dos ingressos válidos',
@@ -804,9 +816,9 @@ window.PA = (() => {
   const brlAx = (v) => v >= 1e6 ? 'R$ ' + (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + ' mi' : v >= 1e3 ? 'R$ ' + Math.round(v / 1e3).toLocaleString('pt-BR') + ' mil' : brl.format(v);
   const num = (v) => Number(v).toLocaleString('pt-BR');
   const pct = (v) => (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
-  const ANOCOL = { 2026: '#EF6351', 2025: '#1E6BD6', 2024: '#6B4BA6' };
+  const ANOCOL = { 2026: '#EF6351', 2025: '#1F8F7A', 2024: '#6B4BA6' };
   const COL = { 'Passaporte': '#607F37', 'Avulso Réveillon': '#EF6351', 'Combo 31/12 + 02/01': '#1E6BD6', 'Barco 27/12': '#6B4BA6', 'Barco 28/12': '#B06AB3', 'Barco 29/12': '#8D72C4', 'Barco 30/12': '#4A3279', 'Dias avulsos': '#F2C94C' };
-  const state = { prod: null, ini: null, fim: null, tipo: '', ing: '', lote: '', socio: '', socio2: '', cmp: { cal: new Set(), dia: new Set(), gr: new Set(), canal: new Set(), sac: new Set(), esac: new Set() } };
+  const state = { prod: null, ini: null, fim: null, tipo: '', ing: '', lote: '', socio: '', socio2: '', cmp: { cal: new Set(), dia: new Set(), gr: new Set(), canal: new Set(), sac: new Set(), esac: new Set() }, pf: { cal: 'principais', dia: 'principais', tr: 'principais' } };
   const ok = (id) => dash.data(id).status === 'ok';
   const fail = (el, id) => { const s = dash.data(id).status; el.textContent = s === 'error' ? 'Não carregou' : '—'; };
   return { brl, brlK, brlAx, num, pct, COL, ANOCOL, state, ok, fail };
@@ -830,6 +842,10 @@ const CMPDRAW = { cal: ['ch_rec_cal', 'ch_qtd_cal'], dia: ['ch_rec_dia', 'ch_qtd
 const syncChips = (k) => document.querySelectorAll(`.pa-chip[data-cmp="${k}"]`).forEach((x) => x.setAttribute('aria-pressed', String(PA.state.cmp[k].has(Number(x.dataset.ano)))));
 document.querySelectorAll('.pa-chip[data-cmp]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.cmp, a = Number(b.dataset.ano), s = PA.state.cmp[k];
   s.has(a) ? s.delete(a) : s.add(a); syncChips(k); CMPDRAW[k].forEach((n) => dash.draw(n)); }));
+// filtro de tipo de ingresso (principais juntos, cada um, ou todos)
+const PFDRAW = { cal: ['ch_rec_cal', 'ch_qtd_cal'], dia: ['ch_rec_dia', 'ch_qtd_dia'], tr: ['ch_transf'] };
+document.querySelectorAll('.pa-chip[data-pf]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.pf; PA.state.pf[k] = b.dataset.v;
+  document.querySelectorAll(`.pa-chip[data-pf="${k}"]`).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === PA.state.pf[k]))); PFDRAW[k].forEach((n) => dash.draw(n)); }));
 document.querySelectorAll('[data-cmp-reset]').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.cmpReset; PA.state.cmp[k].clear(); syncChips(k); CMPDRAW[k].forEach((n) => dash.draw(n)); }));
 document.querySelectorAll('[data-reset]').forEach((b) => b.addEventListener('click', () => {
   const k = b.dataset.reset;
@@ -946,7 +962,7 @@ kv('r_media', 'ritmo', 'media_7d', n1); kv('r_7d', 'ritmo', 'vendidos_7d', PA.nu
 table('t_lotes', 'vendas_lote', [['inicio'], ['ingresso'], ['qtd', PA.num], ['valor_un', (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })], ['receita', (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })]], (r) => !PA.state.lote || r.produto === PA.state.lote);
 
 kv('c_reemb_q', 'cancel_kpi', 'qtd', PA.num, ['status', 'Reembolsado']); kv('c_reemb_v', 'cancel_kpi', 'valor', PA.brl, ['status', 'Reembolsado']); kv('c_reemb_p', 'cancel_kpi', 'pct', PA.pct, ['status', 'Reembolsado']);
-kv('c_rev_q', 'cancel_kpi', 'qtd', PA.num, ['status', 'Revendido']); kv('c_rev_p', 'cancel_kpi', 'pct', PA.pct, ['status', 'Revendido']);
+kv('c_rev_q', 'cancel_kpi', 'qtd', PA.num, ['status', 'Transferido']); kv('c_rev_p', 'cancel_kpi', 'pct', PA.pct, ['status', 'Transferido']);
 kv('tx_comp', 'taxas', 'taxa_comprador', PA.brl); kv('tx_prod', 'taxas', 'custo_produtor', PA.brl); kv('tx_pct', 'taxas_kpi', 'pct', PA.pct);
 table('t_cancel', 'cancel_prod', [['status'], ['produto'], ['qtd', PA.num], ['valor', (v) => PA.brl(v)]]);
 dash.draw('ch_publico_dia', (el) => { const d = dash.data('publico_dia'); if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Não carregou' : '—'; return; } if (el.firstChild?.nodeType === 3) el.textContent = '';
@@ -1093,9 +1109,20 @@ const series = (rows, key, xKey, isDate) => { const m = d3.rollup(rows, (v) => d
 const histPts = (id, key, xKey, ano, isDate) => { const d = dash.data(id); if (d.status !== 'ok') return [];
   const pts = d.data.filter((r) => Number(r.ano) === ano).map((r) => ({ x: isDate ? new Date(r[xKey] + 'T00:00:00Z') : Number(r[xKey]), y: Number(r[key + '_acum']) })).sort((a, b) => a.x - b.x);
   let m = 0; const out = []; for (const q of pts) { if (q.y === 0 && m > 0) break; m = Math.max(m, q.y); out.push({ ...q, y: m }); } return out; };
+// produtos do filtro; 'todos' = sem filtro (edições anteriores só têm os principais, então sem comparação)
+const pfProds = (k) => { const v = PA.state.pf[k]; return v === 'todos' ? null : v === 'principais' ? MAINP : [v]; };
+const pfRows = (rows, k) => { const ps = pfProds(k); return ps ? rows.filter((r) => ps.includes(r.produto)) : rows; };
+// edições anteriores por tipo de ingresso (hist_canal, por dia de venda); na data calendário, o dia 1 de cada edição
+// é levado para o mesmo dia e mês do ano de 2026/27, como no gráfico da Luciana
+const INICIO = { 2026: '2025-05-05', 2025: '2024-05-15', 2024: '2023-06-26' };
+const histProd = (ano, key, k, isDate) => { const d = dash.data('hist_canal'); const ps = pfProds(k); if (d.status !== 'ok' || !ps) return [];
+  const m = d3.rollup(d.data.filter((r) => Number(r.ano) === ano && ps.includes(r.produto)), (v) => d3.sum(v, (r) => Number(r[key])), (r) => Number(r.dia_venda));
+  let acc = 0; return [...m].sort((a, b) => a[0] - b[0]).map(([dv, v]) => { acc += v; let x = dv;
+    if (isDate) { x = new Date(INICIO[ano] + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + dv - 1); x.setUTCFullYear(x.getUTCFullYear() + (2027 - ano)); }
+    return { x, y: acc }; }); };
 const calDraw = (name, key, fmt, color) => dash.draw(name, (el) => { const d = dash.data('vendas_dia'); if (d.status !== 'ok') { el.querySelector('svg')?.remove(); el.textContent = d.status === 'error' ? 'Não carregou' : '—'; return; }
-  let pts = series(d.data, key, 'data', true); const { ini, fim } = PA.state;
-  let extra = [...PA.state.cmp.cal].sort().reverse().map((a) => ({ label: String(a), color: PA.ANOCOL[a], pts: histPts('hist_cal', key === 'qtd' ? 'qtd' : 'receita', 'data', a, true) }));
+  let pts = series(pfRows(d.data, 'cal'), key, 'data', true); const { ini, fim } = PA.state;
+  let extra = [...PA.state.cmp.cal].sort().reverse().map((a) => ({ label: String(a), color: PA.ANOCOL[a], pts: histProd(a, key, 'cal', true) }));
   const cut = (arr) => { let r = arr; if (ini) { const i0 = new Date(ini + 'T00:00:00Z'); const base = (r.filter((p) => p.x < i0).at(-1) || { y: 0 }).y; r = r.filter((p) => p.x >= i0).map((p) => ({ ...p, y: p.y - base })); } if (fim) { const f0 = new Date(fim + 'T00:00:00Z'); r = r.filter((p) => p.x <= f0); } return r; };
   pts = cut(pts); extra = extra.map((e) => ({ ...e, pts: cut(e.pts) })).filter((e) => e.pts.length);
   if (el.firstChild?.nodeType === 3) el.textContent = '';
@@ -1103,8 +1130,12 @@ const calDraw = (name, key, fmt, color) => dash.draw(name, (el) => { const d = d
 calDraw('ch_rec_cal', 'receita', fmtR, '#607F37'); calDraw('ch_qtd_cal', 'qtd', fmtN, '#1E6BD6');
 const diaDraw = (name, key, fmt, color) => dash.draw(name, (el) => { const d = dash.data('vendas_dia'); if (d.status !== 'ok') { el.querySelector('svg')?.remove(); el.textContent = d.status === 'error' ? 'Não carregou' : '—'; return; }
   if (el.firstChild?.nodeType === 3) el.textContent = '';
-  const extra = [...PA.state.cmp.dia].sort().reverse().map((a) => ({ label: String(a), color: PA.ANOCOL[a], pts: histPts('hist_dia', key === 'qtd' ? 'qtd' : 'receita', 'dia_venda', a, false) })).filter((e) => e.pts.length);
-  PACH.line(el, series(d.data, key, 'dia_venda', false), { isDate: false, fmtY: fmt, label: name, color, extra }); });
+  const extra = [...PA.state.cmp.dia].sort().reverse().map((a) => ({ label: String(a), color: PA.ANOCOL[a], pts: histProd(a, key, 'dia', false) })).filter((e) => e.pts.length);
+  PACH.line(el, series(pfRows(d.data, 'dia'), key, 'dia_venda', false), { isDate: false, fmtY: fmt, label: name, color, extra }); });
+dash.draw('ch_transf', (el) => { const d = dash.data('transferencias'); if (d.status !== 'ok') { el.querySelector('svg')?.remove(); el.textContent = d.status === 'error' ? 'Não carregou' : '—'; return; }
+  const rows = pfRows(d.data.filter((r) => r.data), 'tr'); if (!rows.length) { el.querySelector('svg')?.remove(); el.textContent = 'Nenhuma transferência'; return; }
+  if (el.firstChild?.nodeType === 3) el.textContent = '';
+  PACH.line(el, series(rows, 'qtd', 'data', true), { isDate: true, fmtY: fmtN, label: 'Transferências acumuladas', color: '#6B4BA6', extra: [] }); });
 diaDraw('ch_rec_dia', 'receita', fmtR, '#EF6351'); diaDraw('ch_qtd_dia', 'qtd', fmtN, '#6B4BA6');
 dash.draw('ch_canal', (el) => { const d = dash.data('canal_share'); if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Não carregou' : '—'; return; } if (el.firstChild?.nodeType === 3) el.textContent = '';
   const C = { SAC: '#607F37', 'SAC condição especial': '#1F8F7A', Embaixador: '#1E6BD6', 'Sócio': '#6B4BA6', 'Anúncio': '#EF6351', Outros: '#b9a782' };
@@ -1282,8 +1313,8 @@ dash.draw('ch_socio', (el) => { const d = dash.data('socio_share'); if (d.status
     return ul(rows.map((r) => `<b>${esc(r.barco)}</b>: ${num(r.ingressos_barco)} ingressos (${num(r.com_passaporte)} de quem tem passaporte, ${num(r.com_combo)} com combo, ${num(r.sem_cruzamento)} sem ingresso principal)`)); });
   regra(/publico|lotacao|quantas pessoas|gente por dia|cada dia|festa|dia 2[6-9]|dia 3[01]|dia 0?[12]\b/, () => { const pd = D('publico_dia'); if (!pd) return null;
     return P('Público esperado por dia (passaportes + ingressos do dia + barco):') + ul(pd.map((r) => `${r.dia} · ${esc(r.festa)}: <b>${num(r.passaporte + r.ingressos_do_dia)}</b>` + (r.barco ? ` (+${num(r.barco)} no barco)` : ''))); });
-  regra(/reembols|cancel|revend|devolv|estorn/, () => { const c = D('cancel_kpi'); if (!c) return null;
-    return ul(c.map((r) => `${r.status === 'Reembolsado' ? 'Reembolsados' : 'Revendidos'}: <b>${num(r.qtd)}</b> (${pct(r.pct)})` + (r.status === 'Reembolsado' ? `, ${brl(r.valor)} devolvidos` : ', sem perda de receita'))); });
+  regra(/reembols|cancel|revend|transfer|devolv|estorn/, () => { const c = D('cancel_kpi'); if (!c) return null;
+    return ul(c.map((r) => `${r.status === 'Reembolsado' ? 'Reembolsados' : 'Transferidos'}: <b>${num(r.qtd)}</b> (${pct(r.pct)})` + (r.status === 'Reembolsado' ? `, ${brl(r.valor)} devolvidos` : ', sem perda de receita'))); });
   regra(/genero|homens|mulheres|masculin|feminin/, () => { const g = D('genero'); if (!g) return null; const t = sum(g, 'qtd');
     return ul(g.map((r) => `${esc(r.genero)}: ${num(r.qtd)} (${pct(r.qtd / t)})`)); });
   regra(/idade|faixa etaria|velh|jove|anos de idade/, () => { const g = D('idade'); if (!g) return null; const t = sum(g, 'qtd');

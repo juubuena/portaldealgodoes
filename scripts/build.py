@@ -299,14 +299,21 @@ for r in rows:
     except ValueError: continue
     ck[(d.date().isoformat(), d.hour, r["grupo"])] += 1
 dump("checkin", [dict(data=k[0], hora=k[1], grupo=k[2], qtd=v) for k, v in sorted(ck.items())] or [dict(data=None, hora=None, grupo=None, qtd=0)])
-# 15. reembolsos e revendas (todos os status)
-cx = C.defaultdict(lambda: [0, 0.0])
+# 15. reembolsos e transferências (todos os status)
+# "resold" na API da Shotgun: com a revenda desativada, é a transferência de titular. O ingresso antigo fica
+# "resold" (data em ticket_updated_at) e um novo ingresso válido é emitido com a mesma compra; a receita não muda.
+cx = C.defaultdict(lambda: [0, 0.0]); tr = C.Counter()
 for t in T:
     st = t["ticket_status"]
     if st == "valid": continue
     p = produto(t); mes = (t.get("ticket_canceled_at") or t.get("ticket_updated_at") or "")[:7]
-    a = cx[({"refunded": "Reembolsado", "resold": "Revendido"}.get(st, st), p, mes)]; a[0] += 1; a[1] += (t["deal_price"] or 0) / 100
+    a = cx[({"refunded": "Reembolsado", "resold": "Transferido"}.get(st, st), p, mes)]; a[0] += 1; a[1] += (t["deal_price"] or 0) / 100
+    if st == "resold" and t.get("ticket_updated_at"):
+        try: d = (dt.datetime.fromisoformat(t["ticket_updated_at"].replace("Z", "+00:00")) - dt.timedelta(hours=3)).date().isoformat()
+        except ValueError: continue
+        tr[(d, p, grupo(p))] += 1
 dump("cancelamentos", [dict(status=k[0], produto=k[1], mes=k[2], qtd=v[0], valor=round(v[1], 2)) for k, v in sorted(cx.items())])
+dump("transferencias", [dict(data=k[0], produto=k[1], grupo=k[2], qtd=v) for k, v in sorted(tr.items())] or [dict(data=None, produto=None, grupo=None, qtd=0)])
 # 16. taxas da Shotgun sobre os ingressos válidos
 vt = [t for t in T if t["ticket_status"] == "valid"]
 base = sum((t["deal_price"] or 0) for t in vt) / 100
