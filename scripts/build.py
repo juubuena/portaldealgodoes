@@ -168,6 +168,12 @@ for boat, b in sorted(by_boat.items()):
     out.append(dict(barco=boat, ingressos_barco=b["ingressos"], com_passaporte=len(b["Passaporte"]),
                     com_combo=len(b["Combo 31/12 + 02/01"]), sem_cruzamento=b["sem_match"]))
 dump("barcos", out)
+# nome de cada barco pela categoria da Shotgun ("BARCO PAREDON - 28/12" -> Paredon); vale o nome mais recente
+nomes = {}
+for t in sorted(T, key=lambda t: t.get("ticket_updated_at") or ""):
+    m = re.match(r"\s*BARCO\s*:?\s*(.+?)\s*-\s*(\d{2}/\d{2})", (t.get("deal_sub_category") or "").upper())
+    if m: nomes[f"Barco {m.group(2)}"] = m.group(1).strip().title()
+dump("barcos_nomes", [dict(produto=k, nome=v) for k, v in sorted(nomes.items())])
 # clientes únicos de passaporte/combo com algum barco
 cli = C.defaultdict(lambda: {"main": set(), "barco": False})
 for r in rows:

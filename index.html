@@ -680,6 +680,7 @@ dash.loader('canal_produto', { description: 'Ingressos válidos por canal e tipo
 dash.loader('genero', { description: 'Gênero dos compradores dos ingressos principais', fn: ({answer}) => answer.genero });
 dash.loader('origem', { description: 'Ingressos por origem do telefone, tipo e condição especial', fn: ({answer}) => answer.origem });
 dash.loader('paises', { description: 'Países dos compradores estrangeiros', fn: ({answer}) => answer.paises });
+dash.loader('barcos_nomes', { description: 'Nome de cada barco pela categoria da Shotgun', fn: ({answer}) => answer.barcos_nomes || [] });
 dash.loader('barcos', { description: 'Ingressos de barco e cruzamento com passaporte/combo', fn: ({answer}) => answer.barcos });
 dash.loader('clientes_barco', { description: 'Clientes de cada ingresso principal que têm barco', fn: ({answer}) => answer.clientes_barco });
 dash.loader('anuncios_links', { description: 'Vendas pelos links ADS (Roberto)', fn: ({answer}) => answer.anuncios_links });
@@ -948,14 +949,17 @@ bar('bar_cap', (r) => [[Math.min(1, r.pct_cap), '#F2E3C9']]);
 bar('bar_meta', (r) => [[Math.min(1, r.pct_meta_receita), '#161513']]);
 
 // ---------- tabelas ----------
+// "Barco 28/12" -> "Barco 28/12 · Paredon" (nome vem da Shotgun; sem nome, fica só a data)
+const barcoNome = (p) => { const d = dash.data('barcos_nomes'); const r = d.status === 'ok' ? d.data.find((x) => x.produto === p) : null; return r ? `${p} · ${r.nome}` : p; };
 const table = (name, id, cols, filter) => dash.draw(name, (tb) => {
   const d = dash.data(id); tb.replaceChildren();
   if (d.status !== 'ok') { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = cols.length; td.textContent = d.status === 'error' ? 'Não carregou' : 'Carregando…'; return; }
-  (filter ? d.data.filter(filter) : d.data).forEach((r) => { const tr = tb.insertRow(); cols.forEach(([k, f]) => { const td = tr.insertCell(); td.textContent = f ? f(r[k], r) : r[k]; if (f) td.className = 'n'; }); });
+  (filter ? d.data.filter(filter) : d.data).forEach((r) => { const tr = tb.insertRow(); cols.forEach(([k, f]) => { const td = tr.insertCell(); td.textContent = f ? f(r[k], r) : r[k]; if (f && f.txt !== true) td.className = 'n'; }); });
 });
 table('t_canal', 'canal_share', [['canal'], ['qtd', PA.num], ['receita', (v) => PA.brl.format(v)], ['pct', PA.pct]]);
 table('t_cli_barco', 'clientes_barco', [['produto'], ['clientes', PA.num], ['com_barco', (v, r) => `${PA.num(v)} (${PA.pct(r.clientes ? v / r.clientes : 0)})`]]);
-table('t_barcos', 'barcos', [['barco'], ['ingressos_barco', PA.num], ['com_passaporte', PA.num], ['com_combo', PA.num], ['sem_cruzamento', PA.num]]);
+const txtF = (fn) => Object.assign(fn, { txt: true });
+table('t_barcos', 'barcos', [['barco', txtF((v) => barcoNome(v))], ['ingressos_barco', PA.num], ['com_passaporte', PA.num], ['com_combo', PA.num], ['sem_cruzamento', PA.num]]);
 table('t_roi', 'ads_roi', [['base'], ['roi', (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + 'x'], ['roas', (v) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + 'x']]);
 const fmtMeta = (v, r) => r.unidade === 'R$' ? Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : r.unidade === '%' ? Number(v).toLocaleString('pt-BR') + '%' : r.unidade === 'x' ? Number(v).toLocaleString('pt-BR') + 'x' : PA.num(v);
 
@@ -967,7 +971,7 @@ table('t_lotes', 'vendas_lote', [['inicio'], ['ingresso'], ['qtd', PA.num], ['va
 kv('c_reemb_q', 'cancel_kpi', 'qtd', PA.num, ['status', 'Reembolsado']); kv('c_reemb_v', 'cancel_kpi', 'valor', PA.brl, ['status', 'Reembolsado']); kv('c_reemb_p', 'cancel_kpi', 'pct', PA.pct, ['status', 'Reembolsado']);
 kv('c_rev_q', 'cancel_kpi', 'qtd', PA.num, ['status', 'Transferido']); kv('c_rev_p', 'cancel_kpi', 'pct', PA.pct, ['status', 'Transferido']);
 kv('tx_comp', 'taxas', 'taxa_comprador', PA.brl); kv('tx_prod', 'taxas', 'custo_produtor', PA.brl); kv('tx_pct', 'taxas_kpi', 'pct', PA.pct);
-table('t_cancel', 'cancel_prod', [['status'], ['produto'], ['qtd', PA.num], ['valor', (v) => PA.brl(v)]]);
+table('t_cancel', 'cancel_prod', [['status'], ['produto', txtF((v) => barcoNome(v))], ['qtd', PA.num], ['valor', (v) => PA.brl(v)]]);
 dash.draw('ch_publico_dia', (el) => { const d = dash.data('publico_dia'); if (d.status !== 'ok') { el.textContent = d.status === 'error' ? 'Não carregou' : '—'; return; } if (el.firstChild?.nodeType === 3) el.textContent = '';
   const rows = [...d.data].sort((a, b) => a.ordem - b.ordem); el.querySelector('svg')?.remove(); el.querySelector('.pa-legend')?.remove();
   const W = Math.max(300, el.clientWidth || 300), H = 270, mt = 22, mb = 58, ml = 8; const x = d3.scaleBand().domain(rows.map((r) => r.dia)).range([ml, W - 8]).padding(.25);
@@ -1325,7 +1329,7 @@ dash.draw('ch_socio', (el) => { const one = PA.state.pf.canal !== 'principais', 
   regra(/barco/, (q) => { const b = D('barcos'); if (!b) return null; const dm = q.match(/(\d{1,2})\/12/);
     const rows = dm ? b.filter((r) => r.barco.includes(dm[1].padStart(2, '0') + '/12')) : b;
     if (!rows.length) return P(`Ainda não há venda do barco de ${dm[1]}/12.`);
-    return ul(rows.map((r) => `<b>${esc(r.barco)}</b>: ${num(r.ingressos_barco)} ingressos (${num(r.com_passaporte)} de quem tem passaporte, ${num(r.com_combo)} com combo, ${num(r.sem_cruzamento)} sem ingresso principal)`)); });
+    return ul(rows.map((r) => `<b>${esc(barcoNome(r.barco))}</b>: ${num(r.ingressos_barco)} ingressos (${num(r.com_passaporte)} de quem tem passaporte, ${num(r.com_combo)} com combo, ${num(r.sem_cruzamento)} sem ingresso principal)`)); });
   regra(/publico|lotacao|quantas pessoas|gente por dia|cada dia|festa|dia 2[6-9]|dia 3[01]|dia 0?[12]\b/, () => { const pd = D('publico_dia'); if (!pd) return null;
     return P('Público esperado por dia (passaportes + ingressos do dia + barco):') + ul(pd.map((r) => `${r.dia} · ${esc(r.festa)}: <b>${num(r.passaporte + r.ingressos_do_dia)}</b>` + (r.barco ? ` (+${num(r.barco)} no barco)` : ''))); });
   regra(/reembols|cancel|revend|transfer|devolv|estorn/, () => { const c = D('cancel_kpi'); if (!c) return null;
