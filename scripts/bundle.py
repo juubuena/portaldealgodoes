@@ -10,6 +10,10 @@ b["_info"] = json.load(open(f"{out}/_info.json"))
 if not b.get("metas") and b.get("metas_padrao"):
     b["metas"] = b["metas_padrao"]
 
+# metas de retenção: a tabela da Luciana (arquivo trancado) vale no lugar das calculadas pela base do painel
+if b.get("recorrencia_metas") and b.get("recorrencia"):
+    b["recorrencia"][0]["metas"] = b["recorrencia_metas"]
+
 MAIN = ("Passaporte", "Avulso Réveillon", "Combo 31/12 + 02/01")
 prod = {r["produto"]: r["qtd"] for r in b.get("vendas_produto", [])}
 problemas = []
