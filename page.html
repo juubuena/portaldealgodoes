@@ -639,7 +639,8 @@ dash.calc('ritmo', { inputs: ['vendas_dia', 'vendas_produto', 'metas'], title: '
   fn: (dias, vendas, metas) => { const MAIN = ['Passaporte', 'Avulso Réveillon', 'Combo 31/12 + 02/01'];
     const vendidos = vendas.filter((r) => MAIN.includes(r.produto)).reduce((a, r) => a + Number(r.qtd), 0);
     const hoje = new Date(); const ev = new Date('2026-12-26T00:00:00-03:00'); const d = Math.max(1, Math.ceil((ev - hoje) / 864e5));
-    const ini = new Date(hoje.getTime() - 7 * 864e5).toISOString().slice(0, 10);
+    // janela de 7 dias contando hoje, pelo calendário da Bahia (UTC-3): antes usava o dia de Londres e "virava" às 21h
+    const ini = new Date(hoje.getTime() - 3 * 36e5 - 7 * 864e5).toISOString().slice(0, 10);
     const v7 = dias.filter((r) => r.grupo === 'Principal' && r.data > ini).reduce((a, r) => a + Number(r.qtd), 0);
     const faltam = Math.max(0, (Number((metas[0] || {}).ingressos) || 0) - vendidos);
     return [{ faltam, dias: d, por_dia_necessario: faltam / d, vendidos_7d: v7, media_7d: v7 / 7, projecao: Math.round(vendidos + v7 / 7 * d) }]; } });
