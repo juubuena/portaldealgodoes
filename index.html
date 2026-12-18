@@ -235,6 +235,12 @@ window.dash = (() => {
         <div class="pa-small"><b data-draw="qtd_main" data-source="kpi" data-field="qtd_principais" data-row="0">—</b> principais de <span data-draw="cap">—</span> · faltam <b data-draw="faltam" data-source="kpi" data-field="faltam" data-row="0">—</b> para esgotar</div>
         <div class="pa-bar" data-draw="bar_cap" data-source="kpi"></div>
       </div>
+      <div class="pa-card coral" id="kpi-publico">
+        <p class="pa-k">Pessoas esperadas no evento</p>
+        <div class="pa-big" data-draw="pub_total" data-source="publico_kpi" data-field="total" data-row="0">—</div>
+        <div class="pa-small"><b data-draw="pub_main" data-source="publico_kpi" data-field="principais" data-row="0">—</b> ingressos principais vendidos + <b data-draw="pub_cort" data-source="publico_kpi" data-field="cortesias" data-row="0">—</b> cortesias de ingressos principais</div>
+        <p class="pa-note">Passaporte, avulso de 31/12 e combo, mais as cortesias desses ingressos. Sem barcos e dias avulsos.</p>
+      </div>
       <div class="pa-card yellow" id="kpi-meta">
         <p class="pa-k">Meta x realizado</p>
         <div class="pa-small" style="margin-top:0">Receita principais <b data-draw="meta_rec" data-source="kpi" data-field="pct_meta_receita" data-row="0">—</b> da meta de <span data-draw="meta_rec_v">—</span></div>
@@ -719,6 +725,11 @@ dash.calc('ritmo', { inputs: ['vendas_dia', 'vendas_produto', 'metas'], title: '
     const v7 = dias.filter((r) => r.grupo === 'Principal' && r.data > ini).reduce((a, r) => a + Number(r.qtd), 0);
     const faltam = Math.max(0, (Number((metas[0] || {}).ingressos) || 0) - vendidos);
     return [{ faltam, dias: d, por_dia_necessario: faltam / d, vendidos_7d: v7, media_7d: v7 / 7, projecao: Math.round(vendidos + v7 / 7 * d) }]; } });
+dash.calc('publico_kpi', { inputs: ['vendas_produto'], title: 'Pessoas esperadas no evento', description: 'Ingressos principais vendidos (passaporte, avulso 31/12, combo) + cortesias de ingressos principais',
+  fn: (vendas) => { const MAIN = ['Passaporte', 'Avulso Réveillon', 'Combo 31/12 + 02/01'];
+    const principais = vendas.filter((r) => MAIN.includes(r.produto)).reduce((a, r) => a + Number(r.qtd), 0);
+    const cortesias = vendas.filter((r) => r.produto === 'Cortesias').reduce((a, r) => a + Number(r.qtd), 0);
+    return [{ principais, cortesias, total: principais + cortesias }]; } });
 dash.calc('cancel_kpi', { inputs: ['cancelamentos', 'vendas_produto'], title: 'Reembolsos e transferências', description: 'Soma por situação; % sobre válidos + reembolsados + transferidos',
   fn: (canc, vendas) => { const tot = vendas.reduce((a, r) => a + Number(r.qtd), 0) + canc.reduce((a, r) => a + Number(r.qtd), 0);
     return ['Reembolsado', 'Transferido'].map((s) => { const x = canc.filter((r) => r.status === s); const q = x.reduce((a, r) => a + Number(r.qtd), 0);
@@ -953,6 +964,7 @@ kv('r_media', 'ritmo', 'media_7d', n1); kv('r_7d', 'ritmo', 'vendidos_7d', PA.nu
 table('t_lotes', 'vendas_lote', [['inicio'], ['ingresso'], ['qtd', PA.num], ['valor_un', (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })], ['receita', (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })]], (r) => !PA.state.lote || r.produto === PA.state.lote);
 
 kv('c_reemb_q', 'cancel_kpi', 'qtd', PA.num, ['status', 'Reembolsado']); kv('c_reemb_v', 'cancel_kpi', 'valor', PA.brl, ['status', 'Reembolsado']); kv('c_reemb_p', 'cancel_kpi', 'pct', PA.pct, ['status', 'Reembolsado']);
+kv('pub_total', 'publico_kpi', 'total', PA.num); kv('pub_main', 'publico_kpi', 'principais', PA.num); kv('pub_cort', 'publico_kpi', 'cortesias', PA.num);
 kv('c_rev_q', 'cancel_kpi', 'qtd', PA.num, ['status', 'Transferido']); kv('c_rev_p', 'cancel_kpi', 'pct', PA.pct, ['status', 'Transferido']);
 kv('tx_comp', 'taxas', 'taxa_comprador', PA.brl); kv('tx_prod', 'taxas', 'custo_produtor', PA.brl); kv('tx_pct', 'taxas_kpi', 'pct', PA.pct);
 table('t_cancel', 'cancel_prod', [['status'], ['produto', txtF((v) => barcoNome(v))], ['qtd', PA.num], ['valor', (v) => PA.brl(v)]]);
