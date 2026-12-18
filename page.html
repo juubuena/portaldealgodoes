@@ -148,7 +148,7 @@
         <div class="pa-big" data-draw="pub_total" data-source="publico_kpi" data-field="total" data-row="0">—</div>
         <div class="pa-small"><b data-draw="pub_main" data-source="publico_kpi" data-field="principais" data-row="0">—</b> ingressos principais vendidos + <b data-draw="pub_cort" data-source="publico_kpi" data-field="cortesias" data-row="0">—</b> cortesias de ingressos principais</div>
         <div class="pa-small" style="font-size:12px;opacity:.85;margin-top:6px" data-draw="pub_hist" data-source="publico_kpi">—</div>
-        <p class="pa-note">Passaporte, avulso de 31/12 e combo, mais as cortesias desses ingressos. Sem barcos e dias avulsos. Edições anteriores: vendidos + cortesias até o mesmo dia de venda, e o total final.</p>
+        <p class="pa-note">Passaporte, avulso de 31/12 e combo, mais as cortesias desses ingressos. Sem barcos e dias avulsos. Edições anteriores: vendidos + cortesias até o mesmo dia de venda (planilha da Luciana) e o total final (2026: fechamento da Shotgun).</p>
       </div>
       <div class="pa-card yellow" id="kpi-meta">
         <p class="pa-k">Meta x realizado</p>
@@ -635,12 +635,14 @@ dash.calc('ritmo', { inputs: ['vendas_dia', 'vendas_produto', 'metas'], title: '
     const faltam = Math.max(0, (Number((metas[0] || {}).ingressos) || 0) - vendidos);
     return [{ faltam, dias: d, por_dia_necessario: faltam / d, vendidos_7d: v7, media_7d: v7 / 7, projecao: Math.round(vendidos + v7 / 7 * d) }]; } });
 dash.loader('hist_cortesias', { description: 'Cortesias de ingressos principais por dia de venda, edições anteriores (planilha da Luciana)', fn: ({answer}) => answer.hist_cortesias || [] });
-dash.calc('publico_kpi', { inputs: ['vendas_produto', 'hist_dia', 'hist_cortesias'], title: 'Pessoas esperadas no evento', description: 'Ingressos principais vendidos (passaporte, avulso 31/12, combo) + cortesias de ingressos principais',
-  fn: (vendas, hd, hc) => { const MAIN = ['Passaporte', 'Avulso Réveillon', 'Combo 31/12 + 02/01'];
+dash.loader('hist_totais', { description: 'Totais finais oficiais das edições anteriores (Shotgun)', fn: ({answer}) => answer.hist_totais || [] });
+dash.calc('publico_kpi', { inputs: ['vendas_produto', 'hist_dia', 'hist_cortesias', 'hist_totais'], title: 'Pessoas esperadas no evento', description: 'Ingressos principais vendidos (passaporte, avulso 31/12, combo) + cortesias de ingressos principais',
+  fn: (vendas, hd, hc, ht) => { const MAIN = ['Passaporte', 'Avulso Réveillon', 'Combo 31/12 + 02/01'];
     const dia = Math.floor((Date.now() - Date.parse('2026-05-09T03:00:00Z')) / 864e5) + 1;
     const hist = [2026, 2025].map((ano) => { const h = hd.filter((r) => Number(r.ano) === ano), c = hc.filter((r) => Number(r.ano) === ano);
-      const v_tot = d3.max(h, (r) => Number(r.qtd_acum)) || 0, v_dia = d3.max(h.filter((r) => Number(r.dia_venda) <= dia), (r) => Number(r.qtd_acum)) || 0;
-      const c_tot = d3.sum(c, (r) => Number(r.qtd)), c_dia = d3.sum(c.filter((r) => Number(r.dia_venda) <= dia), (r) => Number(r.qtd));
+      const of = ht.find((r) => Number(r.ano) === ano);
+      const v_tot = of ? Number(of.principais) : d3.max(h, (r) => Number(r.qtd_acum)) || 0, v_dia = d3.max(h.filter((r) => Number(r.dia_venda) <= dia), (r) => Number(r.qtd_acum)) || 0;
+      const c_tot = of ? Number(of.cortesias) : d3.sum(c, (r) => Number(r.qtd)), c_dia = d3.sum(c.filter((r) => Number(r.dia_venda) <= dia), (r) => Number(r.qtd));
       return { ano, v_dia, c_dia, dia_total: v_dia + c_dia, v_tot, c_tot, total: v_tot + c_tot }; });
     const ant_mesmo_dia = hist[0].dia_total, ant_total = hist[0].total;
     const principais = vendas.filter((r) => MAIN.includes(r.produto)).reduce((a, r) => a + Number(r.qtd), 0);
