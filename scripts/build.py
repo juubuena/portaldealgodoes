@@ -110,13 +110,45 @@ def norm_phone(s):
     d = re.sub(r"\D", "", s or "")
     return d[-8:] if len(d) >= 8 else None
 
+# Relançamentos e upgrades: a produção cancela um ingresso e emite outro para o mesmo comprador (troca de titular
+# por pix, upgrade de combo/avulso para passaporte etc.). O ingresso novo herda a data da compra, quem vendeu e,
+# se veio sem valor, o valor do original; assim a venda não "nasce" de novo no dia do relançamento.
+def _ts(s):
+    s = (s or "").replace("Z", "+00:00")
+    try: d = dt.datetime.fromisoformat(s)
+    except ValueError: return None
+    return d.replace(tzinfo=None) if d.tzinfo is None else d.astimezone(dt.timezone.utc).replace(tzinfo=None)
+_comprador = lambda t: t.get("contact_id") or (t.get("contact_email") or "").strip().lower()
+_novos = C.defaultdict(list)
+for t in T:
+    if t["ticket_status"] == "valid": _novos[_comprador(t)].append(t)
+ORIGEM = {}   # ticket_id do ingresso novo -> ingresso cancelado original
+for c in sorted((t for t in T if t["ticket_status"] == "canceled" and _ts(t.get("ticket_canceled_at"))), key=lambda t: t["ticket_canceled_at"]):
+    cx = _ts(c["ticket_canceled_at"]); cand = []
+    for n in _novos.get(_comprador(c), []):
+        o = _ts(n["ordered_at"])
+        if n["ticket_id"] in ORIGEM or not o or n["ticket_id"] == c["ticket_id"]: continue
+        if cx - dt.timedelta(minutes=30) <= o <= cx + dt.timedelta(days=3): cand.append((abs((o - cx).total_seconds()), n))
+    if cand: ORIGEM[min(cand, key=lambda x: x[0])[1]["ticket_id"]] = c
+# relançamentos que o comprador não liga (ex.: ingresso novo emitido em nome da produção e depois transferido):
+# lista manual no arquivo trancado, {pedido novo: pedido original}; os ingressos são pareados na ordem
+_por_pedido = C.defaultdict(list)
+for t in sorted(T, key=lambda t: t["ticket_id"]): _por_pedido[str(t["order_id"])].append(t)
+for novo, orig in (S.get("relancamentos") or {}).items():
+    ns = [n for n in _por_pedido.get(str(novo), []) if n["ticket_status"] == "valid" and n["ticket_id"] not in ORIGEM]
+    cs = [c for c in _por_pedido.get(str(orig), []) if c["ticket_status"] == "canceled" and c["ticket_id"] not in {x["ticket_id"] for x in ORIGEM.values()}]
+    for n, c in zip(ns, cs): ORIGEM[n["ticket_id"]] = c
+RELANCADOS = {c["ticket_id"] for c in ORIGEM.values()}
+
 rows = []
 for t in T:
     if t["ticket_status"] != "valid": continue
-    day = t["ordered_at"][:10]
+    o = ORIGEM.get(t["ticket_id"])
+    day = (o or t)["ordered_at"][:10]
     if CUTOFF and day > CUTOFF: continue
     p = produto(t); v, via = valor(t)
-    c3 = quem(t, p)
+    if o is not None and v == 0: v, via = valor(o)
+    c3 = quem(o if o is not None else t, p)
     rows.append(dict(t=t, day=day, produto=p, grupo=grupo(p), canal=c3[0], emb=c3[1], socio=c3[2], valor=v, via=via,
                      origem=pais(t["contact_phone"]), cond="Condição Especial" in (t["deal_title"] or "") or t.get("utm_source") in (SAC_EMB_LINK, "promoter-31594")))
 
@@ -313,11 +345,13 @@ for t in T:
     st = t["ticket_status"]
     if st == "valid": continue
     p = produto(t); mes = (t.get("ticket_canceled_at") or t.get("ticket_updated_at") or "")[:7]
-    a = cx[({"refunded": "Reembolsado", "resold": "Transferido"}.get(st, st), p, mes)]; a[0] += 1; a[1] += (t["deal_price"] or 0) / 100
+    rot = "Relançado" if t["ticket_id"] in RELANCADOS else {"refunded": "Reembolsado", "resold": "Transferido", "canceled": "Cancelado"}.get(st, st)
+    a = cx[(rot, p, mes)]; a[0] += 1; a[1] += (t["deal_price"] or 0) / 100
     if st == "resold" and t.get("ticket_updated_at"):
         try: d = (dt.datetime.fromisoformat(t["ticket_updated_at"].replace("Z", "+00:00")) - dt.timedelta(hours=3)).date().isoformat()
         except ValueError: continue
         tr[(d, p, grupo(p))] += 1
+dump("relancamentos", [dict(qtd=len(ORIGEM), upgrades=sum(1 for n, c in ORIGEM.items() if produto(c) != produto(next(t for t in T if t["ticket_id"] == n))))])
 dump("cancelamentos", [dict(status=k[0], produto=k[1], mes=k[2], qtd=v[0], valor=round(v[1], 2)) for k, v in sorted(cx.items())])
 dump("transferencias", [dict(data=k[0], produto=k[1], grupo=k[2], qtd=v) for k, v in sorted(tr.items())] or [dict(data=None, produto=None, grupo=None, qtd=0)])
 # 16. taxas da Shotgun sobre os ingressos válidos
